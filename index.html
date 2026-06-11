@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Scratchy! 🎉</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0;
+    height: 100%;
+    font-family: "Comic Sans MS", "Comic Sans", "Chalkboard SE", system-ui, sans-serif;
+    background: linear-gradient(160deg, #ffe29f 0%, #ffa99f 45%, #ff719a 100%);
+    overflow: hidden;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    padding: 16px;
+  }
+  h1 {
+    margin: 0;
+    font-size: clamp(28px, 7vw, 52px);
+    color: #fff;
+    text-shadow: 0 3px 0 rgba(0,0,0,0.15), 0 6px 14px rgba(0,0,0,0.2);
+    letter-spacing: 1px;
+  }
+  .subtitle {
+    margin: -8px 0 0;
+    font-size: clamp(15px, 3.6vw, 20px);
+    color: #fff;
+    opacity: 0.95;
+    text-shadow: 0 2px 6px rgba(0,0,0,0.18);
+  }
+  .card-wrap {
+    position: relative;
+    width: min(82vw, 360px);
+    height: min(82vw, 360px);
+    border-radius: 28px;
+    box-shadow: 0 14px 40px rgba(0,0,0,0.28);
+  }
+  .emoji {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: min(46vw, 200px);
+    background: #fff;
+    border-radius: 28px;
+    line-height: 1;
+  }
+  canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border-radius: 28px;
+    cursor: pointer;
+    display: block;
+  }
+  .done .emoji { animation: pop 0.6s ease; }
+  @keyframes pop {
+    0%   { transform: scale(0.6) rotate(-8deg); }
+    60%  { transform: scale(1.18) rotate(6deg); }
+    100% { transform: scale(1) rotate(0deg); }
+  }
+  button {
+    border: none;
+    background: #fff;
+    color: #ff5277;
+    font-family: inherit;
+    font-size: clamp(18px, 4.4vw, 24px);
+    font-weight: bold;
+    padding: 14px 30px;
+    border-radius: 999px;
+    box-shadow: 0 6px 0 rgba(0,0,0,0.12), 0 10px 22px rgba(0,0,0,0.18);
+    cursor: pointer;
+    transition: transform 0.08s ease;
+  }
+  button:active { transform: translateY(4px); box-shadow: 0 2px 0 rgba(0,0,0,0.12); }
+</style>
+</head>
+<body>
+  <h1>Scratchy! ✨</h1>
+  <p class="subtitle">Swipe the card to find the emoji!</p>
+
+  <div class="card-wrap" id="cardWrap">
+    <div class="emoji" id="emoji">🙂</div>
+    <canvas id="scratch"></canvas>
+  </div>
+
+  <button id="again">New Card 🔄</button>
+
+<script>
+(function () {
+  var EMOJIS = [
+    "🐶","🐱","🦄","🐸","🐵","🦊","🐼","🐯","🦁","🐷",
+    "🐙","🦖","🐢","🐝","🦋","🐠","🐧","🐨","🐰","🦉",
+    "🍦","🍩","🍕","🍌","🍉","🎈","🚀","🌈","⭐","🎉",
+    "👻","🤖","🤡","👽","💩","😹","🤪","😜","🥳","🦕"
+  ];
+
+  var wrap = document.getElementById("cardWrap");
+  var emojiEl = document.getElementById("emoji");
+  var canvas = document.getElementById("scratch");
+  var ctx = canvas.getContext("2d");
+  var againBtn = document.getElementById("again");
+
+  var drawing = false;
+  var revealed = false;
+  var lastX = 0, lastY = 0;
+
+  function pickEmoji() {
+    return EMOJIS[Math.floor(Math.random() * EMOJIS.length)];
+  }
+
+  // Paint the silver scratch-off cover, sized to the device pixel ratio for crisp edges.
+  function paintCover() {
+    var dpr = window.devicePixelRatio || 1;
+    var rect = wrap.getBoundingClientRect();
+    canvas.width = Math.round(rect.width * dpr);
+    canvas.height = Math.round(rect.height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    var w = rect.width, h = rect.height;
+    var grad = ctx.createLinearGradient(0, 0, w, h);
+    grad.addColorStop(0, "#c0c4cc");
+    grad.addColorStop(0.5, "#9aa0aa");
+    grad.addColorStop(1, "#cfd3da");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+
+    // Playful "scratch me" hint on the cover.
+    ctx.fillStyle = "rgba(255,255,255,0.85)";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.font = "bold " + Math.round(w * 0.11) + "px 'Comic Sans MS', sans-serif";
+    ctx.fillText("Scratch me!", w / 2, h / 2 - w * 0.06);
+    ctx.font = Math.round(w * 0.22) + "px sans-serif";
+    ctx.fillText("👆", w / 2, h / 2 + w * 0.14);
+
+    ctx.globalCompositeOperation = "destination-out";
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+  }
+
+  function newCard() {
+    revealed = false;
+    wrap.classList.remove("done");
+    emojiEl.textContent = pickEmoji();
+    ctx.globalCompositeOperation = "source-over";
+    paintCover();
+  }
+
+  function pointPos(e) {
+    var rect = canvas.getBoundingClientRect();
+    var t = e.touches ? e.touches[0] : e;
+    return { x: t.clientX - rect.left, y: t.clientY - rect.top };
+  }
+
+  function scratchTo(x, y) {
+    var radius = wrap.clientWidth * 0.11;
+    ctx.lineWidth = radius * 2;
+    ctx.beginPath();
+    ctx.moveTo(lastX, lastY);
+    ctx.lineTo(x, y);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.fill();
+    lastX = x; lastY = y;
+  }
+
+  // Count transparent pixels; once enough is scratched away, reveal the rest.
+  function checkReveal() {
+    if (revealed) return;
+    var w = canvas.width, h = canvas.height;
+    var data = ctx.getImageData(0, 0, w, h).data;
+    var clear = 0;
+    var step = 16; // sample every 4th pixel (RGBA) for speed
+    for (var i = 3; i < data.length; i += step) {
+      if (data[i] === 0) clear++;
+    }
+    var ratio = clear / (data.length / step);
+    if (ratio > 0.55) {
+      revealed = true;
+      wrap.classList.add("done");
+      // Sweep the rest of the cover away.
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+  }
+
+  function start(e) {
+    e.preventDefault();
+    if (revealed) return;
+    drawing = true;
+    var p = pointPos(e);
+    lastX = p.x; lastY = p.y;
+    scratchTo(p.x, p.y);
+  }
+  function move(e) {
+    if (!drawing || revealed) return;
+    e.preventDefault();
+    var p = pointPos(e);
+    scratchTo(p.x, p.y);
+  }
+  function end() {
+    if (!drawing) return;
+    drawing = false;
+    checkReveal();
+  }
+
+  canvas.addEventListener("mousedown", start);
+  canvas.addEventListener("mousemove", move);
+  window.addEventListener("mouseup", end);
+  canvas.addEventListener("touchstart", start, { passive: false });
+  canvas.addEventListener("touchmove", move, { passive: false });
+  canvas.addEventListener("touchend", end);
+
+  againBtn.addEventListener("click", newCard);
+  window.addEventListener("resize", function () { if (!revealed) paintCover(); });
+
+  newCard();
+})();
+</script>
+</body>
+</html>
