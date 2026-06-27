@@ -117,8 +117,28 @@
   var revealed = false;
   var lastX = 0, lastY = 0;
 
+  // Shuffle bag: draw each emoji once before any can repeat. When the bag
+  // empties we reshuffle, avoiding the previous card so there's no repeat
+  // right across the refill boundary.
+  var bag = [];
+  var lastEmoji = null;
+
+  function refillBag() {
+    bag = EMOJIS.slice();
+    for (var i = bag.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = bag[i]; bag[i] = bag[j]; bag[j] = tmp;
+    }
+    // Don't let the first of a fresh bag match the card just shown.
+    if (lastEmoji !== null && bag[bag.length - 1] === lastEmoji && bag.length > 1) {
+      var swap = bag[0]; bag[0] = bag[bag.length - 1]; bag[bag.length - 1] = swap;
+    }
+  }
+
   function pickEmoji() {
-    return EMOJIS[Math.floor(Math.random() * EMOJIS.length)];
+    if (bag.length === 0) refillBag();
+    lastEmoji = bag.pop();
+    return lastEmoji;
   }
 
   // Paint the silver scratch-off cover, sized to the device pixel ratio for crisp edges.
