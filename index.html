@@ -139,16 +139,36 @@
   // Each card is an array of 1-3 emojis. Singles are the classic big picture;
   // the multi-emoji entries are little "scenes" for extra visual variety.
   // Everything is picture-only — no reading needed (built for a 3-year-old).
-  var SINGLES = [
-    "🐶","🐱","🦄","🐸","🐵","🦊","🐼","🐯","🦁","🐷",
-    "🐙","🦖","🐢","🐝","🦋","🐠","🐧","🐨","🐰","🦉",
-    "🍦","🍩","🍕","🍌","🍉","🎈","🚀","🌈","⭐","🎉",
-    "👻","🤖","🤡","👽","💩","😹","🤪","😜","🥳","🦕"
+
+  // Dinosaurs & dragons first — the favorites. (Only 🦖/🦕 exist as real dino
+  // glyphs, so we lean on dino SCENES below to make them feel like a big set.)
+  var DINOS = ["🦖","🦕","🐉","🐲"];
+
+  var ANIMALS = [
+    "🐶","🐱","🐭","🐹","🐰","🦊","🐻","🐼","🐨","🐯","🦁","🐮","🐷","🐸","🐵",
+    "🙈","🙉","🙊","🐔","🐧","🐦","🐤","🦆","🦉","🐺","🐴","🦄","🦓","🦒","🐘",
+    "🦛","🦏","🐪","🦘","🦥","🦦","🦔","🐿️","🐇","🦌","🐐","🐑","🐄","🐖","🐝",
+    "🦋","🐌","🐞","🐢","🐙","🦑","🦀","🐠","🐟","🐡","🐬","🐳","🐋","🦈","🦭"
   ];
+
+  var FUN = [
+    "🍦","🍩","🍕","🍌","🍉","🍓","🍎","🎈","🚗","🚂","🚀","🌈","⭐","🌙","🎉",
+    "👻","🤖","🤡","👽","💩","😹","🤪","😜","🥳"
+  ];
+
+  var SINGLES = DINOS.concat(ANIMALS, FUN);
+
   var SCENES = [
+    // Extra dinosaur love — volcanoes, eggs, bones, jungle, fire-breathing.
+    ["🦖","🌋"], ["🦕","🌿"], ["🦖","🥚"], ["🦕","🌴"], ["🦖","🦴"],
+    ["🐉","🔥"], ["🦕","🦖"], ["🌋","🦕"], ["🦖","🍖"], ["🥚","🦕"],
+    // Friendly animal pairs.
     ["☀️","🌈"], ["🐱","🐟"], ["🐶","🦴"], ["🐝","🌸"], ["🐵","🍌"],
     ["🚀","⭐"], ["🐧","❄️"], ["🦋","🌷"], ["🐸","🍄"], ["🐰","🥕"],
-    ["☁️","🌧️","🌈"], ["🍦","🍓","🍩"], ["🐶","🐱","🐭"], ["⭐","🌙","✨"]
+    ["🐻","🍯"], ["🐘","💦"], ["🐙","🫧"], ["🐴","🌾"],
+    // Three-emoji mini-pictures.
+    ["☁️","🌧️","🌈"], ["🍦","🍓","🍩"], ["🐶","🐱","🐭"], ["⭐","🌙","✨"],
+    ["🦕","🌴","🌋"], ["🐣","🐤","🐥"]
   ];
   var CARDS = SINGLES.map(function (e) { return [e]; }).concat(SCENES);
 
